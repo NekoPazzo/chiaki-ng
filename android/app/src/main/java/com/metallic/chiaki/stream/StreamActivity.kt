@@ -52,6 +52,7 @@ class StreamActivity : AppCompatActivity()
 	private lateinit var viewModel: StreamViewModel
 	private lateinit var binding: ActivityStreamBinding
 	private lateinit var insetsController: WindowInsetsControllerCompat
+	private val dualSense by lazy { DualSenseUsb(this) }
 
 	private val uiVisibilityHandler = Handler(Looper.getMainLooper())
 
@@ -122,8 +123,11 @@ class StreamActivity : AppCompatActivity()
 
 		if(Preferences(this).rumbleEnabled)
 		{
+			dualSense.warmUp()
 			val vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
 			viewModel.session.rumbleState.observe(this, Observer {
+				if(dualSense.setRumble(it.left.toInt(), it.right.toInt()))
+					return@Observer
 				val amplitude = min(255, (it.left.toInt() + it.right.toInt()) / 2)
 				vibrator.cancel()
 				if(amplitude == 0)
@@ -170,6 +174,7 @@ class StreamActivity : AppCompatActivity()
 	{
 		super.onDestroy()
 		controlsJob?.cancel()
+		dualSense.close()
 	}
 
 	private fun reconnect()
